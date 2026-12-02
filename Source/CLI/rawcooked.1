@@ -100,7 +100,7 @@ The default name is \fI${Input}.rawcooked_reversibility_data\fR, with the proces
 .B --restore-owner
 When decoding, restore the user and group of the created files (POSIX systems, usually needs administrator rights), as \fBunzip -X\fR.
 .br
-The modification and access times, the permissions (Windows attributes) and the creation time (Windows) of the files are always restored, as by ZIP archivers.
+The modification and access times, the permissions (Windows attributes) and the creation time (Windows and macOS) of the files and directories are always restored, as by ZIP archivers.
 .TP
 .B --decoder \fIvalue\fR
 Set the FFV1 decoder used for decoding and checking to \fIvalue\fR.
