@@ -102,6 +102,15 @@ void frame_writer::FrameCall(raw_frame* RawFrame)
         // The previous file of this writer may be still open (checked and same), the new file must not be compared with it
         Output->Read.Close();
 
+        // Never out of the base directory, whatever the source of the name (reversibility data, container attachment)
+        FileName_Sanitize(OutputFileName);
+        if (OutputFileName.empty())
+        {
+            if (Errors)
+                Errors->Error(IO_FileWriter, error::type::Undecodable, (error::generic::code)filewriter_issue::undecodable::FileCreate, OutputFileName);
+            return;
+        }
+
         if (!Mode[NoWrite])
         {
             // Open output file in writing mode only if the file does not exist

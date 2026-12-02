@@ -46,55 +46,6 @@ namespace reversibility_issue {
 using namespace reversibility_issue;
 
 //---------------------------------------------------------------------------
-// Compressed file can holds directory traversal filenames (e.g. ../../evil.sh)
-// Not created by the encoder, but a malevolent person could craft such file
-// https://snyk.io/research/zip-slip-vulnerability
-static void SanitizeFileName(buffer& FileName)
-{
-    auto FileName_Size = FileName.Size();
-    auto FileName_Data = FileName.Data();
-
-    // Replace illegal characters (on the target platform) by underscore
-    // Note: the output is not exactly as the source content and information about the exact source file name is lost, this is a limitation of the target platform impossible to bypass
-#if defined(_WIN32) || defined(_WINDOWS)
-    for (size_t i = 0; i < FileName_Size; i++)
-        if (FileName_Data[i] == ':'
-            || (FileName_Data[i] == ' ' && ((i + 1 >= FileName_Size || FileName_Data[i + 1] == '.' || FileName_Data[i + 1] == PathSeparator) || (i == 0 || FileName_Data[i - 1] == PathSeparator)))
-            || FileName_Data[i] == '<'
-            || FileName_Data[i] == '>'
-            || FileName_Data[i] == '|'
-            || FileName_Data[i] == '\"'
-            || FileName_Data[i] == '?'
-            || FileName_Data[i] == '*')
-            FileName_Data[i] = '_';
-#endif
-
-    // Trash leading path separator (used for absolute file names) ("///foo/bar" becomes "foo/bar")
-    while (FileName_Size && FileName_Data[0] == PathSeparator)
-    {
-        FileName_Size--;
-        memmove(FileName_Data, FileName_Data + 1, FileName_Size);
-    }
-
-    // Trash directory traversals ("../../foo../../ba..r/../.." becomes "foo../ba..r")
-    for (size_t i = 0; FileName_Size > 1 && i < FileName_Size - 1; i++)
-        if ((i == 0 || FileName_Data[i - 1] == PathSeparator) && FileName_Data[i] == '.' && FileName_Data[i + 1] == '.' && (i + 2 >= FileName_Size || FileName_Data[i + 2] == PathSeparator))
-        {
-            size_t Count = 2;
-            if (i + 2 < FileName_Size)
-                Count++;
-            else if (i)
-            {
-                Count++;
-                i--;
-            }
-            FileName_Size -= Count;
-            memmove(FileName_Data + i, FileName_Data + i + Count, FileName_Size - i);
-            i--;
-        }
-}
-
-//---------------------------------------------------------------------------
 bool UncompressBounded(const uint8_t* Data, size_t Size, buffer& Out)
 {
     Out.Clear(); // No partial content if not readable
@@ -252,7 +203,12 @@ buffer reversibility::Data(element Element) const
     auto Content = Data(Element, Pos_);
 
     if (Element == element::FileName)
-        SanitizeFileName(Content);
+    {
+        // Never out of the directory of the package, a crafted file may have directory traversals
+        string Name = Content;
+        FileName_Sanitize(Name);
+        Content.Create((const uint8_t*)Name.data(), Name.size());
+    }
 
     return Content;
 }
