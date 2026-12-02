@@ -54,6 +54,13 @@ IDs are given as numbers. As in EBML, an ID is written as an EBML variable-size 
 | 0x11   | MaskAdditionFileName  | RawCookedBlock                                                      | Compressed       |
 | 0x20   | FileHash              | RawCookedSegment, RawCookedTrack, RawCookedBlock, RawCookedAttachment | Hash           |
 | 0x30   | FileSize              | RawCookedSegment, RawCookedBlock, RawCookedAttachment               | Unsigned integer |
+| 0x40   | ModificationTime      | RawCookedSegment, RawCookedTrack, RawCookedBlock, RawCookedAttachment | Signed integer   |
+| 0x41   | AccessTime            | RawCookedSegment, RawCookedTrack, RawCookedBlock, RawCookedAttachment | Signed integer   |
+| 0x42   | CreationTime          | RawCookedSegment, RawCookedTrack, RawCookedBlock, RawCookedAttachment | Signed integer   |
+| 0x43   | UserId                | RawCookedSegment, RawCookedTrack, RawCookedBlock, RawCookedAttachment | Unsigned integer |
+| 0x44   | GroupId               | RawCookedSegment, RawCookedTrack, RawCookedBlock, RawCookedAttachment | Unsigned integer |
+| 0x45   | Permissions           | RawCookedSegment, RawCookedTrack, RawCookedBlock, RawCookedAttachment | Unsigned integer |
+| 0x46   | Attributes            | RawCookedSegment, RawCookedTrack, RawCookedBlock, RawCookedAttachment | Unsigned integer |
 | 0x70   | LibraryName           | RawCookedSegment                                                    | String           |
 | 0x71   | LibraryVersion        | RawCookedSegment                                                    | String           |
 | 0x72   | PathSeparator         | RawCookedSegment                                                    | String           |
@@ -65,6 +72,10 @@ The same ID has a different meaning in RawCookedTrack (MaskBase) and in RawCooke
 #### Unsigned integer
 
 Big-endian value, 1 to 8 bytes (RAWcooked writes the smallest count of bytes).
+
+#### Signed integer
+
+Big-endian two's complement value, 1 to 8 bytes (RAWcooked writes the smallest count of bytes).
 
 #### String
 
@@ -152,6 +163,110 @@ Size of the whole file in bytes, written when the encoder knows it is needed (e.
 For an attachment in the version 1 storage, the content of the file is in a container attachment with the same name; a file with a size of 0 has no container attachment, a reader creates it empty.
 
 Type: Unsigned integer.
+
+## File system metadata elements
+
+Metadata of the original file in its file system: times, owner and permissions. These elements carry the information stored by ZIP archivers (Info-ZIP zip and unzip, see the PKWARE APPNOTE.TXT specification of the ZIP format), with a finer time precision and without the year 2038 limit of some ZIP fields.  
+
+### Location
+
+As the other file related elements, they are related to the file named by the previous FileName element. They may be found in:
+- RawCookedBlock: a file of a track (e.g. an image of a sequence),  
+- RawCookedTrack: the unique file of a track (e.g. a WAV file),  
+- RawCookedSegment: a container file (e.g. an AVI file),  
+- RawCookedAttachment: a file stored as an attachment.  
+
+RAWcooked writes them just after the FileName element, so a reader knows them before it writes the content of the file (e.g. the content of an attachment, in the same RawCookedAttachment element).  
+
+Each element is optional and appears at most once per file. An absent element means that the value is unknown, it is not restored. RAWcooked writes the values provided by the system of the encoding.  
+
+They are neither masked nor compressed, each file has its own values (about 40 bytes per file).  
+
+A reader ignores an element with a size of 0 or above 8 bytes (see [Types](#types)), and a value out of the range of its field.  
+
+### Times
+
+Times are counts of nanoseconds since 1970-01-01T00:00:00 UTC without leap seconds (POSIX time), negative before 1970, so from 1677-09-21 to 2262-04-11. A time out of this range is not written.  
+The precision is the one of the file system: e.g. 1 ns on most POSIX file systems, 100 ns on NTFS, 2 s for the modification time on FAT.  
+
+#### ModificationTime
+
+ID: 0x40.  
+Time of the last modification of the content of the file (POSIX st_mtime, Windows last write time).  
+ZIP: "last mod file time" and "last mod file date" of the headers (MS-DOS format, local time, 2 s precision), Mtime of the NTFS extra field (0x000A, 100 ns precision), ModTime of the extended timestamp extra field (0x5455, 1 s precision, 32-bit).  
+
+Type: Signed integer.
+
+#### AccessTime
+
+ID: 0x41.  
+Time of the last access to the file (POSIX st_atime, Windows last access time). RAWcooked reads it before opening the file, so the encoding does not change the stored value.  
+ZIP: Atime of the NTFS extra field, AcTime of the extended timestamp extra field.  
+
+Type: Signed integer.
+
+#### CreationTime
+
+ID: 0x42.  
+Time of the creation of the file (Windows creation time, macOS st_birthtime, Linux statx btime if the file system provides it). This is not the POSIX st_ctime (time of the last change of the status of the file), which can not be restored.  
+ZIP: Ctime of the NTFS extra field.  
+
+Type: Signed integer.
+
+#### UserId
+
+ID: 0x43.  
+POSIX identifier of the user owning the file (st_uid), 32-bit, written on POSIX systems.  
+ZIP: UID of the Info-ZIP Unix extra field (0x7875).  
+
+Type: Unsigned integer.
+
+#### GroupId
+
+ID: 0x44.  
+POSIX identifier of the group owning the file (st_gid), 32-bit, written on POSIX systems.  
+ZIP: GID of the Info-ZIP Unix extra field (0x7875).  
+
+Type: Unsigned integer.
+
+#### Permissions
+
+ID: 0x45.  
+POSIX mode bits of the file without its type (st_mode & 07777): permissions of the owner, of the group and of the others (0777), set-user-ID (04000), set-group-ID (02000) and sticky (01000) bits. Written on POSIX systems.  
+ZIP: high 16 bits of the "external file attributes" when the host of "version made by" is 3 (Unix), which also contain the type of the file.  
+
+Type: Unsigned integer, 07777 at most.
+
+#### Attributes
+
+ID: 0x46.  
+Windows attributes of the file, only read-only (0x01), hidden (0x02), system (0x04) and archive (0x20); a reader ignores the other bits. Written on Windows.  
+ZIP: low byte of the "external file attributes" (MS-DOS attributes) when the host of "version made by" is 0 (MS-DOS) or 10 (Windows NTFS).  
+
+Type: Unsigned integer.
+
+As the host of "version made by" in ZIP, the presence of Permissions or of Attributes tells if the file comes from a POSIX system or from Windows; RAWcooked writes one of them.  
+
+### Restoration
+
+When RAWcooked creates (or replaces) a file during the decoding, it restores this metadata as unzip does, whatever the system of the encoding:  
+
+| Element                  | Decoding on a POSIX system | Decoding on Windows |
+|--------------------------|----------------------------|---------------------|
+| ModificationTime         | Restored | Restored |
+| AccessTime               | Restored | Restored |
+| CreationTime             | Not restored (no system interface for it) | Restored |
+| UserId, GroupId          | Restored only with --restore-owner (as unzip -X), usually needs administrator rights | Ignored |
+| Permissions              | Restored without the set-user-ID, set-group-ID and sticky bits (as unzip without -K) | Read-only attribute set if the owner has no write permission (0200) |
+| Attributes               | Write permissions removed if the file is read-only, else the default permissions of a new file | Restored |
+
+The metadata is restored after the content is written and the file is closed. It is not restored on a file which exists with the same content (the file is not modified), nor when the decoding only checks the files.  
+A failure is reported as a warning ("file system metadata ... not restored") with the name of the file, the other fields are still restored and the decoding continues.  
+
+Not stored, as for a ZIP archive created with the default options:  
+- the metadata of the directories,  
+- the metadata of the symbolic links: RAWcooked reads the file they point to, its metadata is stored,  
+- the access control lists and the extended attributes.  
 
 ## RawCookedSegment
 
