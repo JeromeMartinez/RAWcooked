@@ -1170,7 +1170,7 @@ bool parse_info::ParseFile_Input_Uncompressed(input_base_uncompressed& SingleFil
         }
         else if (((SingleFile.ParserCode == Parser_DPX && dpx::MayHavePaddingBits((dpx::flavor)SingleFile.Flavor))
                || (SingleFile.ParserCode == Parser_TIFF && tiff::MayHavePaddingBits((tiff::flavor)SingleFile.Flavor, SingleFile.FrameWidth)))
-              && !Global.Actions[Action_CheckPaddingOptionIsSet] && !Global.Edits_Enabled && !Global.AnalyzeOnly && !Global.FrameMd5Only()) // If --no-checking-padding is not present, and padding bits are not relevant when editing or for the framemd5 file without encoding, and this choice is not requested by an analysis
+              && !Global.Actions[Action_CheckPaddingOptionIsSet] && !Global.Edits_Enabled && !Global.AnalyzeOnly && Global.Actions[Action_Encode]) // If --no-checking-padding is not present, and padding bits are not relevant when editing or without encoding, and this choice is not requested by an analysis
         {
             Global.ProgressIndicator_Stop();
             if (Global.Actions[Action_Check])
