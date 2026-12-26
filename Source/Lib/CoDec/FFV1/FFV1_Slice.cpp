@@ -265,6 +265,12 @@ bool slice::Parse()
         RawFrame->Create(P->width, P->height, info);
     }
 
+    // The format may have changed since the check at the beginning of the stream, the transform could write out of the frame
+    coded_format Expected, Coded;
+    P->Format(Coded);
+    if (Transform_Format(RawFrame, Expected) && !Transform_Format_IsAccepted(Expected, Coded))
+        return Error("FFV1-SLICE-format:1");
+
     // CRC check
     if (P->ec == 1 && ZenCRC32(Buffer, Buffer_Size))
         Error("FFV1-SLICE-slice_crc_parity:1"); // We do not stop here, to try to decode the slice anyway

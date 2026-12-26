@@ -537,12 +537,7 @@ bool ffv1_frame::Format(coded_format& Coded, const uint8_t* Buffer, size_t Buffe
     if (P->Parse(E, IsConfigurationRecord))
         return false;
 
-    Coded.PixStyle = P->colorspace_type ? pix_style::RGBA : pix_style::YUVA;
-    Coded.Bits = P->bits_per_raw_sample;
-    Coded.HasAlpha = P->alpha_plane;
-    Coded.HasChroma = !P->colorspace_type && P->chroma_planes;
-    Coded.Chroma_Shift_h = Coded.HasChroma ? P->log2_h_chroma_subsample : 0;
-    Coded.Chroma_Shift_v = Coded.HasChroma ? P->log2_v_chroma_subsample : 0;
+    P->Format(Coded);
     return true;
 }
 

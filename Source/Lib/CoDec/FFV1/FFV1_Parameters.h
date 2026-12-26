@@ -19,6 +19,7 @@ using namespace std;
 //---------------------------------------------------------------------------
 
 class slice;
+struct coded_format;
 
 // Struct for others
 struct slice_struct
@@ -35,6 +36,7 @@ struct parameters
     bool                        Parse(rangecoder& E, bool ConfigurationRecord_IsPresent);
     bool                        Error(const char* Error);
     const char*                 Error() const;
+    void                        Format(coded_format& Coded) const;
 
     // Common content
     uint32_t                    version;

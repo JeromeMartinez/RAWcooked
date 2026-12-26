@@ -7,6 +7,7 @@
 //---------------------------------------------------------------------------
 #include "Lib/CoDec/FFV1/FFV1_Parameters.h"
 #include "Lib/CoDec/FFV1/FFV1_RangeCoder.h"
+#include "Lib/Transform/Transform.h"
 //---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
@@ -207,6 +208,17 @@ bool parameters::Error(const char* Error)
 const char* parameters::Error() const
 {
     return error_message.load(std::memory_order_acquire);
+}
+
+//---------------------------------------------------------------------------
+void parameters::Format(coded_format& Coded) const
+{
+    Coded.PixStyle = colorspace_type ? pix_style::RGBA : pix_style::YUVA;
+    Coded.Bits = bits_per_raw_sample;
+    Coded.HasAlpha = alpha_plane;
+    Coded.HasChroma = !colorspace_type && chroma_planes;
+    Coded.Chroma_Shift_h = Coded.HasChroma ? log2_h_chroma_subsample : 0;
+    Coded.Chroma_Shift_v = Coded.HasChroma ? log2_v_chroma_subsample : 0;
 }
 
 //---------------------------------------------------------------------------
