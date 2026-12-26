@@ -48,7 +48,7 @@ bool parameters::Parse(rangecoder& E, bool ConfigurationRecord_IsPresent)
             
         for (size_t i = 1; i < state_transitions_struct_size; i++)
         {
-            int32_t state_transition_delta = default_state_transitions.States[i] + E.s(States);
+            int64_t state_transition_delta = (int64_t)default_state_transitions.States[i] + E.s(States);
             if (state_transition_delta<0x00 || state_transition_delta>0xFF)
                 return Error("FFV1-HEADER-state_transition_delta:1");
             RC_state_transitions_custom->States[i] = (uint8_t)state_transition_delta;
@@ -63,7 +63,7 @@ bool parameters::Parse(rangecoder& E, bool ConfigurationRecord_IsPresent)
     if (version)
     {
         bits_per_raw_sample = E.u(States);
-        if (bits_per_raw_sample>64)
+        if (bits_per_raw_sample>16) // Samples of the output have 16 bits at most
             return Error("FFV1-HEADER-bits_per_raw_sample:1");
         if (bits_per_raw_sample == 0)
             bits_per_raw_sample = 8; // Spec decision due to old encoders
@@ -75,7 +75,11 @@ bool parameters::Parse(rangecoder& E, bool ConfigurationRecord_IsPresent)
 
     chroma_planes = E.b(States);
     log2_h_chroma_subsample = E.u(States);
+    if (log2_h_chroma_subsample>3)
+        return Error("FFV1-HEADER-log2_h_chroma_subsample:1");
     log2_v_chroma_subsample = E.u(States);
+    if (log2_v_chroma_subsample>3)
+        return Error("FFV1-HEADER-log2_v_chroma_subsample:1");
     alpha_plane = E.b(States);
     if (version>1)
     {
@@ -232,7 +236,7 @@ bool parameters::QuantizationTable(rangecoder& E, size_t i, size_t j, pixel_t &s
         uint32_t len_minus1;
         len_minus1 = E.u(States); // len_minus1");
 
-        if (k + len_minus1 >= MAX_QUANT_TABLE_SIZE/2)
+        if (len_minus1 >= MAX_QUANT_TABLE_SIZE/2 - k)
             return Error("FFV1-HEADER-QuantizationTable-len:1");
 
         for (uint32_t a = 0; a <= len_minus1; a++)
