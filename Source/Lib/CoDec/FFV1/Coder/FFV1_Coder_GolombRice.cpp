@@ -164,6 +164,8 @@ static int32_t GR_Code(BitStream* BS, uint32_t bits_max, uint32_t bits_mask_neg,
     uint8_t k = 0;
     while ((GR_context->ContextCount << k) < GR_context->Sum_Absolute)
         k++;
+    if (k > bits_max)
+        k = (uint8_t)bits_max; // Buggy stream, the sums must not overflow
 
     int32_t code = GR_Decode(BS, bits_max, k);
 
