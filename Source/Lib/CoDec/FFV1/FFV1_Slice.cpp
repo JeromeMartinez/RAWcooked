@@ -489,7 +489,7 @@ void slice::Line(size_t quant_table_set_index, pixel_t *sample[2])
     {
         pixel_t context_idx = Is5 ? get_context_5(QuantTables, s1c, s0c) : get_context_3(QuantTables, s1c, s0c);
 
-        pixel_t Value = predict(s1c, s0c, P->IsOverflow16bit);
+        uint32_t Value = predict(s1c, s0c, P->IsOverflow16bit); // Unsigned, the sum may overflow with a buggy stream
         if (context_idx >= 0)
             Value += Coder->Sample_Delta(context_idx);
         else
