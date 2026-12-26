@@ -22,6 +22,10 @@ parameters::~parameters()
 //---------------------------------------------------------------------------
 bool parameters::Parse(rangecoder& E, bool ConfigurationRecord_IsPresent)
 {
+    // Nothing is kept from the previous parameters
+    delete RC_state_transitions_custom;
+    RC_state_transitions_custom = nullptr;
+
     //Parsing
     states_struct States(states_default);
     version = E.u(States);
@@ -40,8 +44,7 @@ bool parameters::Parse(rangecoder& E, bool ConfigurationRecord_IsPresent)
         return Error("FFV1-HEADER-coder_type:1");
     if (coder_type == 2) //Range coder with custom state transition table
     {
-        delete RC_state_transitions_custom;
-        RC_state_transitions_custom = new state_transitions_struct;
+        RC_state_transitions_custom = new state_transitions_struct();
             
         for (size_t i = 1; i < state_transitions_struct_size; i++)
         {

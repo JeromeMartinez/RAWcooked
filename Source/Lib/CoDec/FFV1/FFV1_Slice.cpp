@@ -237,9 +237,14 @@ bool slice::Parse()
     {
         if (keyframe)
         {
+            // The coder depends on the parameters, they may change. If they are not valid, next frames are not decoded until the next keyframe
+            delete Coder;
+            Coder = NULL;
             if (P->Parse(E, false))
                 return Error(nullptr); // Message set by the parameters
         }
+        else if (!Coder)
+            return Error("FFV1-SLICE-NoKeyFrame:1"); // The parameters may be not valid
 
         //Frame
         //delete RawFrame;
