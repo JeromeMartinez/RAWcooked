@@ -10,6 +10,7 @@
 #include "Lib/Transform/Transform.h"
 #include "Lib/Utils/RawFrame/RawFrame.h"
 #include "Lib/Utils/CRC32/ZenCRC32.h"
+#include <memory>
 using namespace std;
 //---------------------------------------------------------------------------
 
@@ -383,11 +384,12 @@ size_t slice::SliceContent()
 //---------------------------------------------------------------------------
 void slice::SliceContent_PlaneThenLine()
 {
-    pixel_t* SamplesBuffer = new pixel_t[2 * (slice_w + 3)];
+    const unique_ptr<pixel_t[]> Samples(new pixel_t[2 * (slice_w + 3)]);
+    const auto SamplesBuffer = Samples.get();
     memset(SamplesBuffer, 0, 2 * (slice_w + 3) * sizeof(pixel_t));
-    auto Transform = Transform_Init(RawFrame, pix_style::YUVA, P->bits_per_raw_sample, slice_x, slice_y, slice_w, slice_h);
+    const unique_ptr<transform_base> Transform(Transform_Init(RawFrame, pix_style::YUVA, P->bits_per_raw_sample, slice_x, slice_y, slice_w, slice_h));
 
-    SliceContent_PlaneThenLine(Transform, SamplesBuffer, 0);
+    SliceContent_PlaneThenLine(Transform.get(), SamplesBuffer, 0);
     if (P->chroma_planes)
     {
         uint32_t w_Save = slice_w;
@@ -400,16 +402,13 @@ void slice::SliceContent_PlaneThenLine()
         if (h_Save & ((1 << P->log2_v_chroma_subsample) - 1))
             slice_h++; //Is ceil
         memset(SamplesBuffer, 0, 2 * (w_Save + 3) * sizeof(pixel_t));
-        SliceContent_PlaneThenLine(Transform, SamplesBuffer, 1);
+        SliceContent_PlaneThenLine(Transform.get(), SamplesBuffer, 1);
         memset(SamplesBuffer, 0, 2 * (w_Save + 3) * sizeof(pixel_t));
-        SliceContent_PlaneThenLine(Transform, SamplesBuffer, 1);
+        SliceContent_PlaneThenLine(Transform.get(), SamplesBuffer, 1);
         }
 
     if (P->alpha_plane)
-        SliceContent_PlaneThenLine(Transform, SamplesBuffer, 2);
-
-    delete Transform;
-    delete[] SamplesBuffer;
+        SliceContent_PlaneThenLine(Transform.get(), SamplesBuffer, 2);
 }
 
 //---------------------------------------------------------------------------
@@ -438,9 +437,10 @@ void slice::SliceContent_PlaneThenLine(transform_base* Transform, pixel_t* Sampl
 //---------------------------------------------------------------------------
 void slice::SliceContent_LineThenPlane()
 {
-    pixel_t* SamplesBuffer = new pixel_t[2 * P->plane_count * (slice_w + 3)];
+    const unique_ptr<pixel_t[]> Samples(new pixel_t[2 * P->plane_count * (slice_w + 3)]);
+    const auto SamplesBuffer = Samples.get();
     memset(SamplesBuffer, 0, 2 * P->plane_count * (slice_w + 3) * sizeof(pixel_t));
-    auto Transform = Transform_Init(RawFrame, pix_style::RGBA, P->bits_per_raw_sample, slice_x, slice_y, slice_w, slice_h);
+    const unique_ptr<transform_base> Transform(Transform_Init(RawFrame, pix_style::RGBA, P->bits_per_raw_sample, slice_x, slice_y, slice_w, slice_h));
 
     Coder->Plane_Init();
 
@@ -471,9 +471,6 @@ void slice::SliceContent_LineThenPlane()
         //Copy the line to the frame buffer
         Transform->From(sample[0][1], sample[1][1], sample[2][1], sample[3][1]);
     }
-
-    delete Transform;
-    delete[] SamplesBuffer;
 }
 
 //---------------------------------------------------------------------------

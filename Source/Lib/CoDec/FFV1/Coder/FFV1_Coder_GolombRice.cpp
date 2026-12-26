@@ -193,6 +193,7 @@ void coder_golombrice::GOP_Init(quant_table_set_indexes_struct& quant_table_set_
     for (size_t i = 0; i < quant_table_set_index_count; ++i)
     {
         delete[] GR_Contexts_PerQuantTableSetIndex[i];
+        GR_Contexts_PerQuantTableSetIndex[i] = NULL; // If there is not enough memory
         GR_Contexts_PerQuantTableSetIndex[i] = new GR_Context[QuantTableSets[quant_table_set_indexes[i].Index].Contexts_Count];
     }
 }
