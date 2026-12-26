@@ -126,8 +126,8 @@ bool ffv1_frame::OutOfBand(const uint8_t* Buffer, size_t Buffer_Size)
     if (!Buffer_Size)
         return true;
 
+    Clear(); // Before any change of the parameters, frames may be being decoded
     P.ConfigurationRecord_IsPresent = true;
-    Clear();
     ConfigurationRecord_IsValid = false;
 
     //Coherency tests
