@@ -133,7 +133,7 @@ bool slice::SliceHeader()
 
     slice_width_minus1 = E.u(States);
     uint32_t slice_x2 = slice_x + slice_width_minus1 + 1; //right boundary
-    if (slice_x2 > P->num_h_slices)
+    if (slice_width_minus1 >= P->num_h_slices - slice_x) // slice_x2 may overflow
     {
         Error("FFV1-SLICE-slice_xywh:1");
 
@@ -142,7 +142,7 @@ bool slice::SliceHeader()
 
     slice_height_minus1 = E.u(States);
     uint32_t slice_y2 = slice_y + slice_height_minus1 + 1; //bottom boundary
-    if (slice_y2 > P->num_v_slices)
+    if (slice_height_minus1 >= P->num_v_slices - slice_y) // slice_y2 may overflow
     {
         Error("FFV1-SLICE-slice_xywh:1");
 
